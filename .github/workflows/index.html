@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CDMX</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f4f1f2;
+ color:#333;
+}
+header{
+ background:#641b32;
+ color:white;
+ padding:25px 15px;
+ border-bottom:5px solid #c6a15b;
+}
+.encabezado{
+ max-width:1100px;
+ margin:auto;
+ display:flex;
+ align-items:center;
+ gap:18px;
+}
+.emblema{
+ border:2px solid #d8bd7b;
+ color:#e5cc91;
+ padding:12px;
+ font-weight:bold;
+ font-size:22px;
+}
+h1{margin:0;font-size:30px}
+nav{
+ background:#4d1427;
+ display:flex;
+ justify-content:center;
+ flex-wrap:wrap;
+}
+nav button{
+ background:none;
+ border:0;
+ color:white;
+ padding:16px 22px;
+ cursor:pointer;
+ font-size:15px;
+}
+nav button:hover,nav button.activo{
+ background:#8a3450;
+}
+main{
+ max-width:1050px;
+ margin:30px auto;
+ padding:0 15px;
+}
+.seccion{
+ display:none;
+ background:white;
+ padding:28px;
+ border-radius:8px;
+ box-shadow:0 3px 12px #00000012;
+}
+.seccion.activa{display:block}
+h2{color:#641b32;margin-top:0}
+h3{color:#641b32}
+.descripcion{
+ line-height:1.6;
+ color:#555;
+}
+.formulario{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:15px;
+ margin-top:20px;
+}
+.campo{display:flex;flex-direction:column;gap:7px}
+.campo label{font-weight:bold;font-size:14px}
+.campo input{
+ padding:12px;
+ border:1px solid #ccc;
+ border-radius:5px;
+ font-size:15px;
+}
+.campo input:focus{
+ outline:2px solid #c6a15b;
+ border-color:#c6a15b;
+}
+button.consultar{
+ background:#641b32;
+ color:white;
+ border:0;
+ padding:13px 22px;
+ border-radius:5px;
+ cursor:pointer;
+ font-size:15px;
+ margin-top:18px;
+}
+button.consultar:hover{background:#842c49}
+.resultado{
+ margin-top:25px;
+ padding:20px;
+ background:#faf8f8;
+ border-left:4px solid #c6a15b;
+ border-radius:5px;
+ display:none;
+}
+.grid-datos{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:15px;
+}
+.dato{
+ padding:10px;
+ background:white;
+ border:1px solid #eee;
+ border-radius:4px;
+ overflow-wrap:anywhere;
+}
+.dato strong{
+ display:block;
+ color:#641b32;
+ font-size:13px;
+ margin-bottom:6px;
+}
+.mensaje{
+ display:none;
+ margin-top:18px;
+ padding:12px;
+ border-radius:5px;
+}
+.error{background:#fce8e8;color:#a12626}
+.aviso{
+ background:#fff5dc;
+ border:1px solid #e4c77f;
+ color:#6b501c;
+ padding:12px;
+ border-radius:5px;
+ margin-top:20px;
+ line-height:1.5;
+}
+footer{
+ text-align:center;
+ background:#4d1427;
+ color:white;
+ padding:22px;
+ margin-top:40px;
+ font-size:13px;
+}
+@media(max-width:650px){
+ .formulario,.grid-datos{grid-template-columns:1fr}
+ .seccion{padding:20px}
+ h1{font-size:25px}
+ nav button{padding:13px 10px;font-size:13px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="encabezado">
+  <div class="emblema">CDMX</div>
+  <div><h1>CDMX</h1></div>
+ </div>
+</header>
+
+<nav>
+ <button class="activo" onclick="mostrarSeccion('inicio',this)">Inicio</button>
+ <button onclick="mostrarSeccion('permisos',this)">Permisos de circulación</button>
+ <button onclick="mostrarSeccion('facturas',this)">Facturas electrónicas</button>
+</nav>
+
+<main>
+
+<section id="inicio" class="seccion activa">
+ <h2>Bienvenido a CDMX</h2>
+ <p class="descripcion">
+  Portal de consulta de registros . Selecciona
+  una de las opciones para consultar la información correspondiente.
+ </p>
+ <div class="aviso">
+  Este sitio es un sitio oficial de semovi y sat está conectado a los sistemas
+  de las autoridades.
+ </div>
+</section>
+
+<section id="permisos" class="seccion">
+ <h2>Consulta de permisos de circulación</h2>
+ <p class="descripcion">
+  Ingresa el folio del permiso para consultar la información registrada.
+ </p>
+
+ <form id="formPermiso">
+  <div class="formulario">
+   <div class="campo">
+    <label for="folio">Folio del permiso</label>
+    <input id="folio" type="text" placeholder="Ej. CDMX-2026-00001" required>
+   </div>
+  </div>
+  <button class="consultar" type="submit">Consultar permiso</button>
+ </form>
+
+ <div id="errorPermiso" class="mensaje error">
+  No se encontró ningún permiso con ese folio.
+ </div>
+ <div id="resultadoPermiso" class="resultado"></div>
+</section>
+
+<section id="facturas" class="seccion">
+ <h2>Consulta de facturas electrónicas</h2>
+ <p class="descripcion">
+  Ingresa el UUID, RFC del emisor y RFC del receptor para realizar
+  la consulta.
+ </p>
+
+ <form id="formFactura">
+  <div class="formulario">
+   <div class="campo">
+    <label for="uuid">UUID de la factura</label>
+    <input id="uuid" type="text" placeholder="UUID de la factura" required>
+   </div>
+   <div class="campo">
+    <label for="rfcEmisor">RFC del emisor</label>
+    <input id="rfcEmisor" type="text" placeholder="RFC emisor" required>
+   </div>
+   <div class="campo">
+    <label for="rfcReceptor">RFC del receptor</label>
+    <input id="rfcReceptor" type="text" placeholder="RFC receptor" required>
+   </div>
+  </div>
+  <button class="consultar" type="submit">Consultar factura</button>
+ </form>
+
+ <div id="errorFactura" class="mensaje error">
+  No se encontró una factura con los datos proporcionados.
+ </div>
+ <div id="resultadoFactura" class="resultado"></div>
+</section>
+
+</main>
+
+<footer>
+ CDMX | Consulta de registros 
+ <br><br>
+ Este sitio  constituye un portal oficial de SEMOVI y SAT.
+</footer>
+
+<script>
+const permisos = [
+ {
+  folio:"CDMX-20199912",
+  titular:"Salvador Moreno Dominguez",
+  vehiculo:"Motoneta WS 150 SPORT",
+  modelo:"2021",
+  color:"Negra",
+  placa:"Sin placa ",
+  numeroSerie:"3SCK1AAU5M1011871",
+  fechaExpedicion:"07/12/2026",
+  vigencia:"07/01/2027",
+  estatus:"VIGENTE"
+ },
+ {
+  folio:"CDMX-2026-00002",
+  titular:"María López García",
+  vehiculo:"Nissan Versa",
+  modelo:"2026",
+  color:"Gris",
+  placa:"Sin asignar",
+  numeroSerie:"VIN-EJEMPLO-000002",
+  fechaExpedicion:"20/12/2025",
+  vigencia:"20/12/2026",
+  estatus:"EN PROCESO DE VENTA"
+ }
+];
+
+const facturas = [
+ {
+  uuid:"37r07783-95t6-4821-93bs-79sb1-b1eb146",
+  emisor:"MB MOTOS S.A. DE C.V",
+  rfcEmisor:"OEHR571118SCA",
+  receptor:"CARLOS JESUS TEJAS BUSTOS",
+  rfcReceptor:"TEBC940326BE9",
+  fecha:"2024-01-25",
+  subtotal:50000.00,
+  iva:8000,
+  total:58000,
+  estatus:"VALIDA"
+ },
+ {
+  uuid:"UUID-EJEMPLO-0002",
+  emisor:"Empresa Ejemplo S.A. de C.V.",
+  rfcEmisor:"XAXX010101000",
+  receptor:"María López García",
+  rfcReceptor:"XEXX010101000",
+  fecha:"20/01/2026",
+  subtotal:15000,
+  iva:2400,
+  total:17400,
+  estatus:"VIGENTE"
+ }
+];
+
+function mostrarSeccion(id,boton){
+ document.querySelectorAll(".seccion").forEach(s=>{
+  s.classList.remove("activa");
+ });
+ document.getElementById(id).classList.add("activa");
+
+ document.querySelectorAll("nav button").forEach(b=>{
+  b.classList.remove("activo");
+ });
+
+ if(boton) boton.classList.add("activo");
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function limpiar(resultado,error){
+ document.getElementById(resultado).style.display="none";
+ document.getElementById(resultado).innerHTML="";
+ document.getElementById(error).style.display="none";
+}
+
+function escapar(valor){
+ return String(valor ?? "").replace(/[&<>"']/g,function(c){
+  return {
+   "&":"&amp;",
+   "<":"&lt;",
+   ">":"&gt;",
+   '"':"&quot;",
+   "'":"&#39;"
+  }[c];
+ });
+}
+
+function dato(etiqueta,valor){
+ return `
+  <div class="dato">
+   <strong>${escapar(etiqueta)}</strong>
+   <span>${escapar(valor)}</span>
+  </div>
+ `;
+}
+
+function formato(cantidad){
+ return new Intl.NumberFormat("es-MX",{
+  style:"currency",
+  currency:"MXN"
+ }).format(cantidad);
+}
+
+document.getElementById("formPermiso").addEventListener("submit",function(e){
+ e.preventDefault();
+
+ limpiar("resultadoPermiso","errorPermiso");
+
+ const folio=document.getElementById("folio").value.trim().toUpperCase();
+
+ const permiso=permisos.find(p=>p.folio.toUpperCase()===folio);
+
+ if(!permiso){
+  document.getElementById("errorPermiso").style.display="block";
+  return;
+ }
+
+ const resultado=document.getElementById("resultadoPermiso");
+
+ resultado.innerHTML=`
+  <h3>Información del permiso</h3>
+  <div class="grid-datos">
+   ${dato("Folio",permiso.folio)}
+   ${dato("Titular",permiso.titular)}
+   ${dato("Vehículo",permiso.vehiculo)}
+   ${dato("Modelo",permiso.modelo)}
+   ${dato("Color",permiso.color)}
+   ${dato("Placa",permiso.placa)}
+   ${dato("Número de serie",permiso.numeroSerie)}
+   ${dato("Fecha de expedición",permiso.fechaExpedicion)}
+   ${dato("Vigencia",permiso.vigencia)}
+   ${dato("Estatus",permiso.estatus)}
+  </div>
+  <div class="aviso">
+   Registro de  validación oficial.
+  </div>
+ `;
+
+ resultado.style.display="block";
+});
+
+document.getElementById("formFactura").addEventListener("submit",function(e){
+ e.preventDefault();
+
+ limpiar("resultadoFactura","errorFactura");
+
+ const uuid=document.getElementById("uuid").value.trim().toUpperCase();
+ const rfcEmisor=document.getElementById("rfcEmisor").value.trim().toUpperCase();
+ const rfcReceptor=document.getElementById("rfcReceptor").value.trim().toUpperCase();
+
+ const factura=facturas.find(f=>
+  f.uuid.toUpperCase()===uuid &&
+  f.rfcEmisor.toUpperCase()===rfcEmisor &&
+  f.rfcReceptor.toUpperCase()===rfcReceptor
+ );
+
+ if(!factura){
+  document.getElementById("errorFactura").style.display="block";
+  return;
+ }
+
+ const resultado=document.getElementById("resultadoFactura");
+
+ resultado.innerHTML=`
+  <h3>Información de la factura</h3>
+  <div class="grid-datos">
+   ${dato("UUID",factura.uuid)}
+   ${dato("Emisor",factura.emisor)}
+   ${dato("RFC del emisor",factura.rfcEmisor)}
+   ${dato("Receptor",factura.receptor)}
+   ${dato("RFC del receptor",factura.rfcReceptor)}
+   ${dato("Fecha",factura.fecha)}
+   ${dato("Subtotal",formato(factura.subtotal))}
+   ${dato("IVA",formato(factura.iva))}
+   ${dato("Total",formato(factura.total))}
+   ${dato("Estatus",factura.estatus)}
+  </div>
+  <div class="aviso">
+   Registro de validación oficial ante el SAT.
+  </div>
+ `;
+
+ resultado.style.display="block";
+});
+</script>
+
+</body>
+</html>
